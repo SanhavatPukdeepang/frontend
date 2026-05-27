@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react";
+﻿import { createContext, useContext, useEffect, useState } from "react";
+import api from "../utils/api";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const apiBase = import.meta.env.VITE_API_URL;
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
@@ -12,13 +12,9 @@ export function AuthProvider({ children }) {
     const checkAuth = async () => {
       setAuthLoading(true);
       try {
-        const res = await fetch(`${apiBase}/users/auth/me`, {
-          credentials: "include",
-        });
-        if (!res.ok) throw new Error("Not authenticated");
-        const response = await res.json();
+        const response = await api.get("/users/auth/me", { credentials: "include" });
         setUser(response.data);
-      } catch {
+      } catch (err) {
         setUser(null);
       } finally {
         setAuthLoading(false);
@@ -26,23 +22,13 @@ export function AuthProvider({ children }) {
     };
 
     checkAuth();
-  }, [apiBase]);
+  }, []);
 
   const login = async ({ email, password }) => {
     setAuthError(null);
     try {
-      const res = await fetch(`${apiBase}/users/login`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || body.error || "Login failed");
-      }
-      const data = await res.json();
-      setUser(data.user);
+      const response = await api.post("/users/login", { email, password }, { credentials: "include" });
+      setUser(response.user);
       return true;
     } catch (err) {
       setAuthError(err.message || "Login failed");
@@ -54,15 +40,7 @@ export function AuthProvider({ children }) {
   const register = async ({ username, email, password }) => {
     setAuthError(null);
     try {
-      const res = await fetch(`${apiBase}/users`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, email, password }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || body.error || "Registration failed");
-      }
+      await api.post("/users", { username, email, password });
       return await login({ email, password });
     } catch (err) {
       setAuthError(err.message || "Registration failed");
@@ -73,12 +51,9 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     setAuthError(null);
     try {
-      await fetch(`${apiBase}/users/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
+      await api.post("/users/auth/logout", {}, { credentials: "include" });
+    } catch (err) {
+      console.error("Logout failed", err);
     } finally {
       setUser(null);
     }
@@ -86,7 +61,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, authLoading, authError, apiBase, login, register, logout }}
+      value={{ user, authLoading, authError, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>

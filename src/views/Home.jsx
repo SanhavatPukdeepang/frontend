@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { UserTable } from "../components/UserTable";
 import { AdminTable } from "../components/AdminTable";
 import { useAuth } from "../context/AuthContext";
+import api from "../utils/api";
 
 export default function Home() {
-  const { user, authLoading, apiBase } = useAuth();
+  const { user, authLoading } = useAuth();
   const [view, setView] = useState(null);
   const [users, setUsers] = useState([]);
 
@@ -14,20 +15,25 @@ export default function Home() {
   const [askResult, setAskResult] = useState(null);
 
   const fetchUsers = async () => {
+    if (!user) return;
     try {
-      const res = await fetch(`${apiBase}/users`);
-      if (!res.ok) throw new Error("Failed to fetch users");
-      const response = await res.json();
+      const response = await api.get("/users", { credentials: "include" });
       setUsers(response.data);
-    } catch {
-      alert("Failed to fetch users");
+    } catch (err) {
+      console.error("Failed to fetch users", err);
+      // alert("Failed to fetch users");
     }
   };
 
   useEffect(() => {
-    fetchUsers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [apiBase]); // fetchUsers only changes when apiBase changes
+    if (!authLoading) {
+      if (user) {
+        fetchUsers();
+      } else {
+        setUsers([]);
+      }
+    }
+  }, [user, authLoading]);
 
   const askAi = async (e) => {
     e.preventDefault();
@@ -40,19 +46,7 @@ export default function Home() {
     setAskResult(null);
 
     try {
-      const res = await fetch(`${apiBase}/users/ask`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, topK: 5 }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(
-          body.message || body.error || body.details || "Failed to ask AI",
-        );
-      }
-      const data = await res.json();
+      const data = await api.post("/users/ask", { question: q, topK: 5 }, { credentials: "include" });
       setAskResult(data?.data || null);
     } catch (err) {
       setAskError(err.message || "Failed to ask AI");
@@ -86,7 +80,7 @@ export default function Home() {
         <div className="w-full max-w-3xl bg-white border rounded-2xl p-5">
           <div className="font-bold text-lg">Ask AI about users</div>
           {authLoading ? (
-            <div className="text-sm mt-2">Checking login…</div>
+            <div className="text-sm mt-2">Checking login...</div>
           ) : user ? (
             <form onSubmit={askAi} className="mt-3 flex gap-x-2">
               <input
@@ -100,7 +94,7 @@ export default function Home() {
                 disabled={askLoading}
                 className="bg-sky-500 hover:bg-sky-600 disabled:bg-sky-300 text-white px-4 py-2 rounded"
               >
-                {askLoading ? "Asking…" : "Ask"}
+                {askLoading ? "Asking..." : "Ask"}
               </button>
             </form>
           ) : (
@@ -141,18 +135,25 @@ export default function Home() {
       <section className="w-full flex justify-center gap-x-3">
         {view === "user" ? (
           <section className=" p-5  flex">
-            <UserTable users={users} />
+            {authLoading ? (
+              <div className="text-xl font-bold">Checking login...</div>
+            ) : user ? (
+              <UserTable users={users} />
+            ) : (
+              <div className="text-xl font-bold">
+                Please log in to view User List
+              </div>
+            )}
           </section>
         ) : view === "admin" ? (
           <section className=" p-5  flex">
             {authLoading ? (
-              <div className="text-xl font-bold">Checking login…</div>
+              <div className="text-xl font-bold">Checking login...</div>
             ) : user ? (
               <AdminTable
                 users={users}
                 setUsers={setUsers}
                 fetchUsers={fetchUsers}
-                API={`${apiBase}/users`}
               />
             ) : (
               <div className="text-xl font-bold">

@@ -1,6 +1,7 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import api from "../utils/api";
 
-export function AdminTable({ users, setUsers, fetchUsers, API }) {
+export function AdminTable({ users, setUsers, fetchUsers }) {
   const [form, setForm] = useState({
     username: "",
     email: "",
@@ -17,7 +18,7 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
   const [formError, setFormError] = useState(null);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    setForm({ ...form, [e.target.name]: e.target.value });    
   };
 
   const handleEditChange = (e) => {
@@ -28,31 +29,22 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
     e.preventDefault();
     setFormError(null);
     try {
-      const res = await fetch(API, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || body.error || "Failed to create user");
-      }
+      await api.post("/users", form, { credentials: "include" });
       await fetchUsers();
       setForm({ username: "", email: "", role: "", password: "" });
     } catch (error) {
-      setFormError(error.message || "Failed to create user");
+      setFormError(error.message || "Failed to create user"); 
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this user?")) return;
-    const res = await fetch(`${API}/${id}`, {
-      method: "DELETE",
-      credentials: "include",
-    });
-    if (!res.ok) return;
-    setUsers(users.filter((user) => user._id !== id));
+    try {
+      await api.delete(`/users/${id}`, { credentials: "include" });
+      setUsers(users.filter((user) => user._id !== id));
+    } catch (error) {
+      setFormError(error.message || "Failed to delete user");
+    }
   };
 
   const handleEdit = (user) => {
@@ -67,20 +59,11 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
   const handleEditSave = async (id) => {
     setFormError(null);
     try {
-      const res = await fetch(`${API}/${id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(editForm),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || body.error || "Failed to update user");
-      }
+      await api.patch(`/users/${id}`, editForm, { credentials: "include" });
       await fetchUsers();
       setEditId(null);
     } catch (error) {
-      setFormError(error.message || "Failed to update user");
+      setFormError(error.message || "Failed to update user"); 
     }
   };
 
@@ -100,7 +83,7 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
           onChange={handleChange}
           value={form.username}
           name="username"
-          className="bg-white mx-1 w-32 px-2 rounded border"
+          className="bg-white mx-1 w-32 px-2 rounded border"  
           placeholder="Username"
           required
           minLength={3}
@@ -110,7 +93,7 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
           onChange={handleChange}
           value={form.email}
           name="email"
-          className="bg-white mx-1 w-64 px-2 rounded border"
+          className="bg-white mx-1 w-64 px-2 rounded border"  
           placeholder="Email"
           type="email"
           required
@@ -119,7 +102,7 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
           onChange={handleChange}
           value={form.role}
           name="role"
-          className="bg-white mx-1 w-32 px-2 rounded border"
+          className="bg-white mx-1 w-32 px-2 rounded border"  
         >
           <option value="">Select role</option>
           <option value="user">user</option>
@@ -129,7 +112,7 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
           onChange={handleChange}
           value={form.password}
           name="password"
-          className="bg-white mx-1 w-32 px-2 rounded border"
+          className="bg-white mx-1 w-32 px-2 rounded border"  
           placeholder="Password"
           type="password"
           required
@@ -145,7 +128,7 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
       </form>
       <table className="w-full border-separate">
         <thead>
-          <tr className="text-center font-bold bg-gray-200">
+          <tr className="text-center font-bold bg-gray-200">  
             <th className="border rounded-tl-lg p-2">Username</th>
             <th className="border p-2">Email</th>
             <th className="border p-2">Role</th>
@@ -185,9 +168,9 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
                       name="role"
                       className="bg-white w-24 px-2 rounded border"
                     >
-                      <option value="">Select role</option>
-                      <option value="user">user</option>
-                      <option value="admin">admin</option>
+                      <option value="">Select role</option>   
+                      <option value="user">user</option>      
+                      <option value="admin">admin</option>    
                     </select>
                   </td>
                   <td className="border p-2 ">
@@ -212,13 +195,13 @@ export function AdminTable({ users, setUsers, fetchUsers, API }) {
                   <td className="border p-2 ">{user.role}</td>
                   <td className="border p-2 ">
                     <button
-                      onClick={() => handleEdit(user)}
+                      onClick={() => handleEdit(user)}        
                       className="cursor-pointer bg-yellow-400 hover:bg-yellow-500 text-white px-2 rounded-xl"
                     >
                       Edit
                     </button>
                     <button
-                      onClick={() => handleDelete(user._id)}
+                      onClick={() => handleDelete(user._id)}  
                       className="cursor-pointer bg-rose-400 hover:bg-rose-500 text-white px-2 rounded-xl"
                     >
                       Delete
